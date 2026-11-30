@@ -71,10 +71,28 @@ export default function FanButton() {
 
   useEffect(() => {
     const id = ++version.current;
+    let channel = null;
     fanTotal(false)
       .then((n) => { if (id === version.current) setTotal(n); })
       .catch(() => { });
-    return () => { version.current++; };
+    authenticatedClient()
+      .then((client) => {
+        channel = client
+          .channel("orkut-realtime-feed")
+          .on("broadcast", { event: "fan_joined" }, ({ payload }) => {
+            if (id === version.current && Number.isFinite(Number(payload?.total))) {
+              setTotal(Number(payload.total));
+            }
+          })
+          .subscribe();
+      })
+      .catch(() => {});
+    return () => {
+      version.current++;
+      if (channel) {
+        authenticatedClient().then((c) => c.removeChannel(channel)).catch(() => {});
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -109,6 +127,15 @@ export default function FanButton() {
         setTotal(n);
         setToast("you're my fan now ♥");
       }
+      authenticatedClient()
+        .then((client) =>
+          client.channel("orkut-realtime-feed").send({
+            type: "broadcast",
+            event: "fan_joined",
+            payload: { total: Number(n) },
+          })
+        )
+        .catch(() => {});
     } catch {
       if (id === version.current) setToast("couldn't update — try again");
     } finally {

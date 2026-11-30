@@ -133,32 +133,110 @@ export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
   const [scrapDraft, setScrapDraft] = useState("");
   const [scrapBusy, setScrapBusy] = useState(false);
   const [scrapError, setScrapError] = useState("");
-  const [orkutFans, setOrkutFans] = useState(99);
+  const [orkutFans, setOrkutFans] = useState(null);
   const [becameFan, setBecameFan] = useState(false);
+  const [liveNotif, setLiveNotif] = useState({
+    kind: "scrap",
+    text: "You have 1 new scrap from Rahul!",
+    actionLabel: "Read scrap »",
+  });
   const body = useRef(null);
+  const orkutChannelRef = useRef(null);
   const profile = profiles[currentTab];
 
   useEffect(() => {
     if (!spiritsEnabled) return;
     let active = true;
+    let channel = null;
+
+    const loadOrkutData = (client) => {
+      client
+        .rpc("orkut_scrapbook", { action: "list" })
+        .then(({ data, error: rpcErr }) => {
+          if (!active || rpcErr || !Array.isArray(data)) return;
+          const formatted = data.map((row) => ({
+            id: row.id,
+            from: row.from || "Anonymous",
+            time: row.created_at
+              ? new Date(row.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+              : "Recently",
+            msg: row.msg,
+          }));
+          setScraps([...formatted, ...INITIAL_SCRAPS]);
+        })
+        .catch(() => {});
+
+      client
+        .rpc("portfolio_fan_total", { become_fan: false })
+        .then(({ data, error: fanErr }) => {
+          if (!active || fanErr || data === null || data === undefined) return;
+          setOrkutFans((prev) => {
+            const next = Number(data);
+            if (prev !== null && next > prev) {
+              setLiveNotif({
+                kind: "fan",
+                text: `★ Live: +${next - prev} new OnlyFans supporter joined! (${next} total)`,
+                actionLabel: "View profile »",
+              });
+            }
+            return next;
+          });
+        })
+        .catch(() => {});
+    };
+
     authenticatedClient()
-      .then((client) => client.rpc("orkut_scrapbook", { action: "list" }))
-      .then(({ data, error: rpcErr }) => {
-        if (!active || rpcErr || !Array.isArray(data)) return;
-        const formatted = data.map((row) => ({
-          id: row.id,
-          from: row.from || "Anonymous",
-          time: row.created_at
-            ? new Date(row.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
-            : "Recently",
-          msg: row.msg,
-        }));
-        setScraps([...formatted, ...INITIAL_SCRAPS]);
+      .then((client) => {
+        if (!active) return;
+        loadOrkutData(client);
+        channel = client
+          .channel("orkut-realtime-feed")
+          .on("broadcast", { event: "fan_joined" }, ({ payload }) => {
+            if (!active) return;
+            const total = Number(payload?.total);
+            if (Number.isFinite(total)) {
+              setOrkutFans(total);
+              setLiveNotif({
+                kind: "fan",
+                text: `★ Live OnlyFans alert: Someone just became a fan! (${total} fans)`,
+                actionLabel: "View profile »",
+              });
+            }
+          })
+          .on("broadcast", { event: "scrap_posted" }, ({ payload }) => {
+            if (!active || !payload?.msg) return;
+            const entry = {
+              id: payload.id || `rt-${Date.now()}`,
+              from: payload.from || "Anonymous",
+              time: "Just now",
+              msg: payload.msg,
+            };
+            setScraps((prev) => (prev.some((s) => s.id && s.id === entry.id) ? prev : [entry, ...prev]));
+            setLiveNotif({
+              kind: "scrap",
+              text: `📩 Live scrap from ${entry.from}: "${entry.msg.slice(0, 42)}"`,
+              actionLabel: "Read scrap »",
+            });
+          })
+          .subscribe();
+        orkutChannelRef.current = channel;
       })
       .catch(() => {
-        // Keep seeded scraps if offline or migration pending
+        // Keep seeded scraps if offline
       });
-    return () => { active = false; };
+
+    const pollId = setInterval(() => {
+      authenticatedClient().then(loadOrkutData).catch(() => {});
+    }, 20000);
+
+    return () => {
+      active = false;
+      clearInterval(pollId);
+      if (channel) {
+        authenticatedClient().then((c) => c.removeChannel(channel)).catch(() => {});
+      }
+      orkutChannelRef.current = null;
+    };
   }, []);
 
   function navigate(page, step, triggerSource = "click") {
@@ -224,6 +302,20 @@ export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
           { id: created.id, from: created.from || sender, time: "Just now", msg: created.msg || message },
           ...prev,
         ]);
+        setLiveNotif({
+          kind: "scrap",
+          text: `📩 Scrap posted by ${created.from || sender}!`,
+          actionLabel: "Read scrap »",
+        });
+        if (orkutChannelRef.current) {
+          orkutChannelRef.current
+            .send({
+              type: "broadcast",
+              event: "scrap_posted",
+              payload: { id: created.id, from: created.from || sender, msg: created.msg || message },
+            })
+            .catch(() => {});
+        }
         setScrapDraft("");
         setScrapBusy(false);
         return;
@@ -374,17 +466,54 @@ export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
                     <button type="button" className={orkutView === "scrapbook" ? "is-on" : ""} onClick={() => { setOrkutView("scrapbook"); trackHiddenFeature("orkut_scrapbook"); }}>
                       📩 Scrapbook ({scraps.length})
                     </button>
-                    <button type="button" onClick={() => { if (!becameFan) { setOrkutFans((f) => f + 1); setBecameFan(true); trackHiddenFeature("orkut_become_fan"); } }}>
-                      ★ {becameFan ? `Fan (${orkutFans})` : `Become a fan (${orkutFans}+)`}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (becameFan) return;
+                        setBecameFan(true);
+                        trackHiddenFeature("orkut_become_fan");
+                        if (spiritsEnabled) {
+                          try {
+                            const client = await authenticatedClient();
+                            const { data } = await client.rpc("portfolio_fan_total", { become_fan: true });
+                            const total = Number(data);
+                            if (Number.isFinite(total)) {
+                              setOrkutFans(total);
+                              setLiveNotif({
+                                kind: "fan",
+                                text: `★ You joined Abhijeet's OnlyFans! (${total} live fans)`,
+                                actionLabel: "View profile »",
+                              });
+                              orkutChannelRef.current?.send({
+                                type: "broadcast",
+                                event: "fan_joined",
+                                payload: { total },
+                              }).catch(() => {});
+                              return;
+                            }
+                          } catch {
+                            // Fallback local increment
+                          }
+                        }
+                        setOrkutFans((f) => (f ?? 0) + 1);
+                      }}
+                    >
+                      ★ {becameFan ? `Fan (${orkutFans ?? 1})` : `Become a fan (${orkutFans ?? "…"})`}
                     </button>
                   </div>
                 </aside>
 
                 <div className="retro-orkut-main">
                   <div className="retro-orkut-alert">
-                    <span>📩 You have <strong>1 new scrap</strong> from Rahul!</span>
-                    <button type="button" onClick={() => { setOrkutView("scrapbook"); trackHiddenFeature("orkut_scrapbook"); }}>
-                      Read scrap »
+                    <span>{liveNotif.text}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrkutView(liveNotif.kind === "fan" ? "profile" : "scrapbook");
+                        trackHiddenFeature("orkut_scrapbook");
+                      }}
+                    >
+                      {liveNotif.actionLabel}
                     </button>
                   </div>
 
@@ -396,7 +525,7 @@ export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
                           <div><span>Trusty</span><strong>😊😊😊 100%</strong></div>
                           <div><span>Cool</span><strong>😎😎😎 98%</strong></div>
                           <div><span>Sexy</span><strong>♥♥♥ 96%</strong></div>
-                          <div><span>Fans</span><strong>★ {orkutFans}+</strong></div>
+                          <div><span>Fans (OnlyFans Live)</span><strong>★ {orkutFans ?? "…"}</strong></div>
                         </div>
                         <table className="retro-orkut-table">
                           <tbody>

@@ -221,27 +221,64 @@ export default function RetroViceCity({ active = true }) {
               >
                 First launch may take ~30s if the Hugging Face container is waking from sleep.
               </p>
+              <div
+                role="note"
+                style={{
+                  fontSize: "11px",
+                  color: "#fbbf24",
+                  background: "rgba(251, 191, 36, 0.1)",
+                  border: "1px solid rgba(251, 191, 36, 0.35)",
+                  borderRadius: "4px",
+                  padding: "7px 10px",
+                  maxWidth: "360px",
+                  lineHeight: 1.4,
+                }}
+              >
+                💾 <strong>Want to save your game?</strong> Click{" "}
+                <strong>↗ Popout</strong> above and play in fullscreen mode, then return to the retro window.
+              </div>
             </div>
           ) : (
-            <iframe
-              ref={iframeRef}
-              src={VICE_CITY_URL}
-              title="GTA: Vice City WebAssembly Port"
-              className="retro-emulator-iframe"
-              width="100%"
-              height="100%"
-              credentialless=""
-              allowFullScreen
-              allow="autoplay; fullscreen; gamepad; cross-origin-isolated"
-              onLoad={focusGame}
-              style={{
-                width: "100%",
-                height: "100%",
-                border: "none",
-                display: "block",
-                background: "#000000",
-              }}
-            />
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  top: 6,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 8,
+                  padding: "3px 9px",
+                  background: "rgba(9, 9, 11, 0.82)",
+                  border: "1px solid rgba(251, 191, 36, 0.45)",
+                  borderRadius: "4px",
+                  color: "#fbbf24",
+                  fontSize: "10px",
+                  whiteSpace: "nowrap",
+                  pointerEvents: "none",
+                }}
+              >
+                💾 To save progress, use ↗ Popout in fullscreen mode &amp; come back here
+              </div>
+              <iframe
+                ref={iframeRef}
+                src={VICE_CITY_URL}
+                title="GTA: Vice City WebAssembly Port"
+                className="retro-emulator-iframe"
+                width="100%"
+                height="100%"
+                credentialless=""
+                allowFullScreen
+                allow="autoplay; fullscreen; gamepad; cross-origin-isolated"
+                onLoad={focusGame}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                  display: "block",
+                  background: "#000000",
+                }}
+              />
+            </>
           )}
         </div>
 
