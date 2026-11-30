@@ -5,8 +5,10 @@ export default function SpiritFire() {
   const canvas = useRef(null);
   useEffect(() => {
     const element = canvas.current;
-    const volume = element.parentElement;
-    const trigger = volume.closest("button");
+    const volume = element?.parentElement;
+    const trigger = volume?.closest("button");
+    const perch = trigger?.parentElement;
+    if (!element || !volume || !trigger || !perch) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     element.width = Math.ceil(element.clientWidth * ratio) || 80;
     element.height = Math.ceil(element.clientHeight * ratio) || 106;
@@ -16,7 +18,6 @@ export default function SpiritFire() {
     let fire;
     let disposed = false;
     let timer;
-    const perch = trigger.parentElement;
     let phase = seed;
     let previous = performance.now();
     let view = 0;

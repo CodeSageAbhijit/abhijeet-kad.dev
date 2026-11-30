@@ -196,3 +196,139 @@
 .spirit-signature-field { display:block; margin:6px 0 8px; font-size:12px; color:#dfd4e9; }
 .spirit-signature-field input { display:block; width:100%; margin-top:3px; padding:5px 7px; border:1px solid #554c61; border-radius:3px; background:#211e27; color:white; font:inherit; }
 .spirit-signature { display:block; margin-top:4px; color:#c9bdd6; overflow-wrap:anywhere; }
+
+/* ── Centered Friendly Spirit Invite Overlay ── */
+.spirit-invite-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 7, 14, 0.36);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+.spirit-invite-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(330px, 100%);
+  cursor: default;
+}
+.spirit-invite-orb {
+  position: relative;
+  margin-bottom: -6px;
+  filter: drop-shadow(0 0 24px rgba(164, 122, 252, 0.45));
+}
+.spirit-invite-orb .spirit-perch {
+  width: 66px;
+  height: 76px;
+}
+.spirit-invite-bubble {
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: 4px;
+  background: rgba(23, 21, 27, 0.92);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(221, 200, 251, 0.14);
+  color: #fffbff;
+  text-align: center;
+  font: 14px/1.5 system-ui, -apple-system, sans-serif;
+}
+.spirit-invite-hello {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: #ddc8fb;
+}
+.spirit-invite-copy {
+  margin: 0 0 13px;
+  color: #f3eef9;
+}
+.spirit-invite-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.spirit-invite-links button {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  font-size: 13px;
+  color: #ddc8fb;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.spirit-invite-links button.is-main {
+  color: #fff;
+  font-weight: 600;
+}
+.spirit-invite-links button.is-quiet {
+  color: #a89db9;
+  text-decoration: none;
+}
+.spirit-invite-links button:hover {
+  color: #fff;
+}
+.spirit-invite-links button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.spirit-invite-form {
+  text-align: left;
+}
+.spirit-invite-form .spirit-invite-hello {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.spirit-invite-form textarea {
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  background: #29262e;
+  border: none;
+  border-radius: 3px;
+  color: #fff;
+  font: inherit;
+  resize: none;
+}
+.spirit-invite-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.spirit-invite-meta input {
+  flex: 1;
+  padding: 5px 8px;
+  background: #211e27;
+  border: 1px solid #494154;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 12.5px;
+}
+.spirit-invite-meta small {
+  color: #c3bdc9;
+  font-size: 11px;
+}
+.spirit-invite-quote {
+  margin: 2px 0 6px;
+  color: #fffbff;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.spirit-invite-author {
+  display: block;
+  margin-bottom: 12px;
+  color: #c9bdd6;
+  font-size: 12px;
+}
+.spirit-invite-error {
+  margin: 0 0 8px;
+  color: #fca5a5;
+  font-size: 12px;
+}
