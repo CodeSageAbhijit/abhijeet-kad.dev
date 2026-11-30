@@ -12,7 +12,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { markEasterEggFound, track, trackHiddenFeature } from "../utils/analytics";
 import "./spirits.css";
 
-const INVITE_DELAY_MS = 45000;
+const INVITE_DELAY_MS = 60000;
 const INVITE_STORAGE_KEY = "spirit_invite_handled";
 
 const Field = createContext(null);
