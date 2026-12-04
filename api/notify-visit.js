@@ -105,15 +105,18 @@ export default async function handler(req, res) {
   const language = cleanStr(data.language, 32);
   const visitorType = data.returning ? "Returning visitor" : "First-time visitor";
 
+  const mentionUserId = cleanStr(process.env.SLACK_MENTION_USER_ID || "", 32).replace(/[<@>]/g, "");
+  const mentionPrefix = mentionUserId ? `<@${mentionUserId}> ` : "";
+
   const headline = isResume
-    ? "📄 *Resume Visitor on abhijit-kad.dev!*"
-    : "👀 *New Visitor on abhijit-kad.dev*";
+    ? `${mentionPrefix}📄 *Resume Visitor on abhijit-kad.dev!*`
+    : `${mentionPrefix}👀 *New Visitor on abhijit-kad.dev*`;
 
   const deviceText = [deviceType, viewport, uaSummary].filter(Boolean).join(" · ");
   const metaText = [visitorType, language, timezone].filter(Boolean).join(" · ");
 
   const slackPayload = {
-    text: `${isResume ? "Resume Visitor" : "New Visitor"} from ${location} (${sourceLabel})`,
+    text: `${mentionPrefix}${isResume ? "Resume Visitor" : "New Visitor"} from ${location} (${sourceLabel})`,
     blocks: [
       {
         type: "section",
