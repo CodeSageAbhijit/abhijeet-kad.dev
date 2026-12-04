@@ -358,7 +358,7 @@ export function isAnalyticsDisabled() {
 }
 
 function notifyVisitOnce(superProps, isDev) {
-  if (typeof window === "undefined" || state.disabled) return;
+  if (typeof window === "undefined") return;
   if (safeStorageGet(window.sessionStorage, VISIT_NOTIFIED_KEY) === "1") return;
 
   let utmSource = "";
@@ -414,15 +414,20 @@ export function initAnalytics() {
   const isDev = Boolean(import.meta.env.DEV) || isLocalhostHost();
   state.debug = isDev;
 
-  if (checkNoTrackFlag() || isDntEnabled()) {
+  const noTrack = checkNoTrackFlag();
+  const superProps = getSuperProperties();
+
+  if (noTrack || isDntEnabled()) {
     state.disabled = true;
     debugLog("Tracking disabled (notrack or Do-Not-Track active)");
+    if (!noTrack) {
+      notifyVisitOnce(superProps, isDev);
+    }
     return;
   }
 
   attachGlobalListeners();
 
-  const superProps = getSuperProperties();
   notifyVisitOnce(superProps, isDev);
   debugLog("Initialized", {
     mode: getActiveToken() ? "mixpanel" : isDev ? "dev-console-only" : "no-token",

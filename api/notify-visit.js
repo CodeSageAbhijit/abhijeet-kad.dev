@@ -75,7 +75,7 @@ export default async function handler(req, res) {
 
   const webhookUrl = (process.env.SLACK_WEBHOOK_URL || "").trim();
   if (!webhookUrl) {
-    return res.status(204).end();
+    return res.status(500).json({ ok: false, reason: "SLACK_WEBHOOK_URL is not configured" });
   }
 
   const ua = cleanStr(req.headers["user-agent"] || "", 300);
@@ -132,14 +132,17 @@ export default async function handler(req, res) {
   };
 
   try {
-    await fetch(webhookUrl, {
+    const slackRes = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(slackPayload),
     });
-  } catch {
-    // Never fail the client request if Slack is unreachable
+    if (!slackRes.ok) {
+      const errText = await slackRes.text().catch(() => "");
+      return res.status(502).json({ ok: false, reason: "slack_rejected", status: slackRes.status, detail: errText });
+    }
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    return res.status(502).json({ ok: false, reason: "fetch_failed", detail: err?.message || "unknown" });
   }
-
-  return res.status(204).end();
 }
