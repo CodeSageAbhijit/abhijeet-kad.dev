@@ -2,6 +2,7 @@ import mixpanel from "mixpanel-browser";
 
 const NOTRACK_KEY = "portfolio_notrack";
 const VISITED_KEY = "portfolio_has_visited";
+const VISIT_NOTIFIED_KEY = "portfolio_visit_notified";
 const RETRO_ENTRY_KEY = "portfolio_retro_entry_point";
 const MAX_CLIENT_ERRORS = 5;
 const MAX_SECTION_SECONDS = 300;
@@ -67,7 +68,7 @@ function checkNoTrackFlag() {
   if (typeof window === "undefined") return true;
   try {
     const params = new URLSearchParams(window.location.search);
-    const param = params.get("notrack");
+    const param = params.get("notrack") ?? params.get("no_track");
     if (param === "1") {
       safeStorageSet(window.localStorage, NOTRACK_KEY, "1");
       return true;
@@ -356,6 +357,56 @@ export function isAnalyticsDisabled() {
   return state.disabled;
 }
 
+function notifyVisitOnce(superProps, isDev) {
+  if (typeof window === "undefined" || state.disabled) return;
+  if (safeStorageGet(window.sessionStorage, VISIT_NOTIFIED_KEY) === "1") return;
+
+  let utmSource = "";
+  try {
+    utmSource = new URLSearchParams(window.location.search).get("utm_source")?.trim() || "";
+  } catch {
+    utmSource = "";
+  }
+
+  let timezone = "";
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    timezone = "";
+  }
+
+  const payload = {
+    path: window.location.pathname || "/",
+    source: superProps.referrer_source || "direct",
+    referrer: typeof document !== "undefined" ? document.referrer || "" : "",
+    utm_source: utmSource,
+    utm_medium: superProps.utm_medium || "",
+    utm_campaign: superProps.utm_campaign || "",
+    device: superProps.device_type || getDeviceType(),
+    viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`,
+    returning: Boolean(superProps.is_returning_visitor),
+    timezone,
+    language: typeof navigator !== "undefined" ? navigator.language || "" : "",
+  };
+
+  if (isDev) {
+    debugLog("Visit notification skipped on localhost/dev", payload);
+    return;
+  }
+
+  safeStorageSet(window.sessionStorage, VISIT_NOTIFIED_KEY, "1");
+  try {
+    fetch("/api/notify-visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Ignore network errors
+  }
+}
+
 export function initAnalytics() {
   if (typeof window === "undefined" || state.initialized) return;
   state.initialized = true;
@@ -372,6 +423,7 @@ export function initAnalytics() {
   attachGlobalListeners();
 
   const superProps = getSuperProperties();
+  notifyVisitOnce(superProps, isDev);
   debugLog("Initialized", {
     mode: getActiveToken() ? "mixpanel" : isDev ? "dev-console-only" : "no-token",
     superProps,
