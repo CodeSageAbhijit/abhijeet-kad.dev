@@ -15,6 +15,26 @@ const TYPE_CONFIG = {
 
 const FILTERS = ["all", "web", "mobile", "desktop"];
 
+function detectPlatformDownload(downloads) {
+  if (!downloads || typeof window === "undefined") return null;
+  const ua = (navigator.userAgent || "").toLowerCase();
+  const plat = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+  if (/android/.test(ua) && downloads.android) {
+    return { label: "↓ download .apk", url: downloads.android, os: "android" };
+  }
+  if ((/win/.test(plat) || /windows/.test(ua)) && downloads.windows) {
+    return { label: "↓ download .exe", url: downloads.windows, os: "windows" };
+  }
+  const isIos = /iphone|ipad|ipod/.test(ua) || (navigator.maxTouchPoints > 1 && /mac/.test(plat));
+  if (!isIos && (/mac/.test(plat) || /macintosh|mac os x/.test(ua)) && downloads.macos) {
+    return { label: "↓ download .dmg", url: downloads.macos, os: "macos" };
+  }
+  if (downloads.fallback) {
+    return { label: "↓ downloads", url: downloads.fallback, os: "other" };
+  }
+  return null;
+}
+
 const SimpleImageCard = ({
   images,
   name,
@@ -66,7 +86,7 @@ const SimpleImageCard = ({
           style={{
             width: isMobileApp ? "auto" : "100%",
             height: isMobileApp ? "90%" : "100%",
-            objectFit: isMobileApp ? "contain" : "cover",
+            objectFit: "contain",
             objectPosition: "center",
             display: "block",
             borderRadius: isMobileApp ? "12px" : "0",
@@ -384,39 +404,43 @@ const ProjectCard = ({ project, index, onOpenLightbox }) => {
               live
             </a>
           )}
-          {project.exe_link && (
-            <a
-              href={project.exe_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-project-link="true"
-              onClick={(e) => {
-                e.stopPropagation();
-                track(
-                  "Project Link Clicked",
-                  { project_name: project.name, link_type: "download", url: project.exe_link },
-                  { transport: "sendBeacon" }
-                );
-              }}
-              style={{
-                flex: "1 1 auto",
-                minWidth: "120px",
-                padding: "8px 12px",
-                textAlign: "center",
-                fontFamily: "'Share Tech Mono', monospace",
-                fontSize: 11,
-                color: "#fff",
-                border: "1px solid rgba(248,161,0,0.4)",
-                borderRadius: 4,
-                background: "rgba(248,161,0,0.1)",
-                cursor: "pointer",
-                transition: "all 0.2s",
-                textDecoration: "none",
-              }}
-            >
-              download
-            </a>
-          )}
+          {(() => {
+            const dl = detectPlatformDownload(project.downloads);
+            const url = dl?.url || project.exe_link;
+            const label = dl?.label || "download";
+            if (!url) return null;
+            return (
+              <a
+                href={url}
+                data-project-link="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  track(
+                    "Project Link Clicked",
+                    { project_name: project.name, link_type: "download", os: dl?.os || "default", url },
+                    { transport: "sendBeacon" }
+                  );
+                }}
+                style={{
+                  flex: "1 1 auto",
+                  minWidth: "120px",
+                  padding: "8px 12px",
+                  textAlign: "center",
+                  fontFamily: "'Share Tech Mono', monospace",
+                  fontSize: 11,
+                  color: "#fff",
+                  border: "1px solid rgba(248,161,0,0.4)",
+                  borderRadius: 4,
+                  background: "rgba(248,161,0,0.1)",
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                  textDecoration: "none",
+                }}
+              >
+                {label}
+              </a>
+            );
+          })()}
         </div>
       </div>
     </motion.div>

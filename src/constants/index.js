@@ -239,7 +239,12 @@ const projects = [
     legacyImages: [rawTorrent3, rawTorrent4, rawTorrent5, rawTorrent6, rawTorrent7],
     source_code_link: "https://github.com/CodeSageAbhijit/raw-torrent",
     live_link: "https://apps.abhijit-kad.dev/rawtorrent",
-    exe_link: "https://github.com/CodeSageAbhijit/raw-torrent/releases/latest/download/rawtorrent-desktop-windows-x64.exe",
+    downloads: {
+      macos: "https://github.com/CodeSageAbhijit/raw-torrent/releases/latest/download/RawTorrent-macOS-arm64.dmg",
+      windows: "https://github.com/CodeSageAbhijit/raw-torrent/releases/latest/download/rawtorrent-desktop-windows-x64.exe",
+      android: "https://github.com/CodeSageAbhijit/raw-torrent/releases/latest/download/rawtorrent-android-arm64.apk",
+      fallback: "https://apps.abhijit-kad.dev/rawtorrent",
+    },
   },
   {
     name: "I&RL Inventory Dashboard",

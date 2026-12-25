@@ -18,6 +18,26 @@ const TYPE_CONFIG = {
 
 const FILTERS = ["all", "web", "mobile", "desktop"];
 
+function detectPlatformDownload(downloads) {
+  if (!downloads || typeof window === "undefined") return null;
+  const ua = (navigator.userAgent || "").toLowerCase();
+  const plat = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+  if (/android/.test(ua) && downloads.android) {
+    return { label: "↓ // download .apk", url: downloads.android, os: "android" };
+  }
+  if ((/win/.test(plat) || /windows/.test(ua)) && downloads.windows) {
+    return { label: "↓ // download .exe", url: downloads.windows, os: "windows" };
+  }
+  const isIos = /iphone|ipad|ipod/.test(ua) || (navigator.maxTouchPoints > 1 && /mac/.test(plat));
+  if (!isIos && (/mac/.test(plat) || /macintosh|mac os x/.test(ua)) && downloads.macos) {
+    return { label: "↓ // download .dmg", url: downloads.macos, os: "macos" };
+  }
+  if (downloads.fallback) {
+    return { label: "↓ // downloads", url: downloads.fallback, os: "other" };
+  }
+  return null;
+}
+
 function slugifyName(name = "") {
   return name.toLowerCase().replace(/&/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
@@ -39,7 +59,7 @@ const SecretRouteScreen = ({ route, name, defaultUrl, onReset }) => {
   return (
     <div
       style={{
-        height: 300,
+        aspectRatio: "16 / 9",
         background: "#070a10",
         padding: "20px 24px",
         fontFamily: "'Share Tech Mono', monospace",
@@ -311,7 +331,7 @@ const BrowserFrame = ({
         </div>
       ) : windowState === "crashed" ? (
         <div
-          style={{ height: 300 }}
+          style={{ aspectRatio: "16 / 9" }}
           className="p-6 bg-[#07090e] font-mono flex flex-col justify-center items-start gap-3"
         >
           <div className="text-[#ff5f57] text-sm tracking-[2px] uppercase">
@@ -354,7 +374,7 @@ const BrowserFrame = ({
               scrollbarWidth: "none",
               msOverflowStyle: "none",
               scrollBehavior: "smooth",
-              height: 300,
+              aspectRatio: "16 / 9",
               cursor: "zoom-in",
               background: "#07090e",
             }}
@@ -363,14 +383,14 @@ const BrowserFrame = ({
               <div
                 key={i}
                 onClick={() => onOpenLightbox?.("image_click")}
-                style={{ flex: "0 0 100%", width: "100%", height: "100%", scrollSnapAlign: "start" }}
+                style={{ flex: "0 0 100%", width: "100%", height: "100%", scrollSnapAlign: "start", background: "#07090e" }}
               >
                 <img
                   src={src}
                   alt={`${name} screenshot ${i + 1}`}
                   loading="lazy"
                   decoding="async"
-                  style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", display: "block" }}
+                  style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", display: "block" }}
                 />
               </div>
             ))}
@@ -967,38 +987,78 @@ const Works = ({ isBooting }) => {
                       </button>
                     )}
 
-                    {current.type === "desktop" && current.exe_link && (
-                      <button
-                        onClick={() => {
-                          track(
-                            "Project Link Clicked",
-                            { project_name: current.name, link_type: "download", url: current.exe_link },
-                            { transport: "sendBeacon" }
-                          );
-                          window.open(current.exe_link, "_blank");
-                        }}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          fontFamily: "'Share Tech Mono', monospace",
-                          fontSize: 11,
-                          letterSpacing: 2,
-                          color: "#ffb700",
-                          background: "rgba(255,183,0,0.07)",
-                          border: "1px solid rgba(255,183,0,0.35)",
-                          padding: "7px 16px",
-                          cursor: "pointer",
-                          borderRadius: 4,
-                          flexShrink: 0,
-                          transition: "all 0.2s",
-                        }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,183,0,0.18)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,183,0,0.07)")}
-                      >
-                        ↓ // download .exe
-                      </button>
-                    )}
+                    {(() => {
+                      const dl = detectPlatformDownload(current.downloads);
+                      if (dl) {
+                        return (
+                          <a
+                            href={dl.url}
+                            onClick={() => {
+                              track(
+                                "Project Link Clicked",
+                                { project_name: current.name, link_type: "download", os: dl.os, url: dl.url },
+                                { transport: "sendBeacon" }
+                              );
+                            }}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                              fontFamily: "'Share Tech Mono', monospace",
+                              fontSize: 11,
+                              letterSpacing: 2,
+                              color: "#ffb700",
+                              background: "rgba(255,183,0,0.07)",
+                              border: "1px solid rgba(255,183,0,0.35)",
+                              padding: "7px 16px",
+                              cursor: "pointer",
+                              borderRadius: 4,
+                              flexShrink: 0,
+                              transition: "all 0.2s",
+                              textDecoration: "none",
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,183,0,0.18)")}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,183,0,0.07)")}
+                          >
+                            {dl.label}
+                          </a>
+                        );
+                      }
+                      if (current.type === "desktop" && current.exe_link) {
+                        return (
+                          <a
+                            href={current.exe_link}
+                            onClick={() => {
+                              track(
+                                "Project Link Clicked",
+                                { project_name: current.name, link_type: "download", url: current.exe_link },
+                                { transport: "sendBeacon" }
+                              );
+                            }}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                              fontFamily: "'Share Tech Mono', monospace",
+                              fontSize: 11,
+                              letterSpacing: 2,
+                              color: "#ffb700",
+                              background: "rgba(255,183,0,0.07)",
+                              border: "1px solid rgba(255,183,0,0.35)",
+                              padding: "7px 16px",
+                              cursor: "pointer",
+                              borderRadius: 4,
+                              flexShrink: 0,
+                              transition: "all 0.2s",
+                              textDecoration: "none",
+                            }}
+                          >
+                            ↓ // download .exe
+                          </a>
+                        );
+                      }
+                      return null;
+                    })()}
 
                     {current.type === "mobile" && current.apk_link && !current.apk_blocked && (
                       <button
