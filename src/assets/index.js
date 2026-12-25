@@ -42,6 +42,8 @@ import mha2 from "./mha_app/mha_app_2.png";
 import mha3 from "./mha_app/mha_app_3.png";
 
 
+import rawTorrentV2Desktop from "./rawtorrent/v2_desktop.jpg";
+import rawTorrentV2Brand from "./rawtorrent/v2_brand.jpg";
 import rawTorrent3 from "./rawtorrent/3.png";
 import rawTorrent4 from "./rawtorrent/4.png";
 import rawTorrent5 from "./rawtorrent/5.png";
@@ -86,6 +88,8 @@ export {
   mha1,
   mha2,
   mha3,
+  rawTorrentV2Desktop,
+  rawTorrentV2Brand,
   rawTorrent3,
   rawTorrent4,
   rawTorrent5,

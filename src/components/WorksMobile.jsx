@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { styles } from "../styles";
 import { projects } from "../constants";
 import { projectAnchor, projectFromHash } from "../utils/portfolioSearch";
-import { track, trackOnce } from "../utils/analytics";
+import { track, trackOnce, markEasterEggFound } from "../utils/analytics";
 import { ImpactMetrics, ProjectLightbox } from "./ProjectExtras";
 
 const TYPE_CONFIG = {
@@ -167,7 +167,9 @@ const SimpleImageCard = ({
 };
 
 const ProjectCard = ({ project, index, onOpenLightbox }) => {
-  const images = project.images || [project.image];
+  const [showLegacy, setShowLegacy] = useState(false);
+  const hasLegacy = Boolean(project.legacyImages?.length);
+  const images = showLegacy && hasLegacy ? project.legacyImages : (project.images || [project.image]);
   const [idx, setIdx] = useState(0);
   const cfg = TYPE_CONFIG[project.type] || { icon: "💻", label: "Project", color: "var(--accent)" };
 
@@ -202,14 +204,14 @@ const ProjectCard = ({ project, index, onOpenLightbox }) => {
         overflow: "hidden",
       }}
     >
-      <SimpleImageCard
-        images={images}
-        name={project.name}
-        type={project.type}
-        idx={idx}
-        onIdxChange={handleIdx}
-        onOpenLightbox={() => onOpenLightbox?.(project, idx)}
-      />
+        <SimpleImageCard
+          images={images}
+          name={project.name}
+          type={project.type}
+          idx={idx}
+          onIdxChange={handleIdx}
+          onOpenLightbox={() => onOpenLightbox?.({ ...project, images }, idx)}
+        />
 
       <div style={{ padding: "16px" }}>
         <div style={{ display: "flex", alignItems: "start", gap: 8, marginBottom: 8 }}>
@@ -285,6 +287,35 @@ const ProjectCard = ({ project, index, onOpenLightbox }) => {
             </span>
           )}
         </div>
+
+        {hasLegacy && (
+          <div style={{ marginBottom: 12 }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                const next = !showLegacy;
+                setShowLegacy(next);
+                setIdx(0);
+                if (next) {
+                  markEasterEggFound("rawtorrent_legacy_archive", "mobile_toggle");
+                }
+              }}
+              style={{
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: 10,
+                padding: "4px 8px",
+                borderRadius: 3,
+                border: showLegacy ? "1px solid rgba(255,183,0,0.55)" : "1px dashed rgba(255,255,255,0.2)",
+                background: showLegacy ? "rgba(255,183,0,0.1)" : "transparent",
+                color: showLegacy ? "#ffb700" : "rgba(255,255,255,0.4)",
+                cursor: "pointer",
+              }}
+            >
+              {showLegacy ? "← v0.2 native rust" : "🕰 v0.1 electron easter egg"}
+            </button>
+          </div>
+        )}
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {project.source_code_link && (

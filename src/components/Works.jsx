@@ -603,6 +603,7 @@ const Works = ({ isBooting }) => {
   const [active, setActive] = useState(0);
   const [slideIdx, setSlideIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [showLegacy, setShowLegacy] = useState(false);
 
   const { hash, key } = useLocation();
   const heading = useRef(null);
@@ -620,12 +621,16 @@ const Works = ({ isBooting }) => {
   const filtered = filter === "all" ? projects : projects.filter((p) => p.type === filter);
   const safeActive = Math.min(active, Math.max(0, filtered.length - 1));
   const current = filtered[safeActive];
-  const currentImages = current ? current.images || [current.image] : [];
+  const hasLegacy = Boolean(current?.legacyImages?.length);
+  const currentImages = current
+    ? (showLegacy && hasLegacy ? current.legacyImages : current.images || [current.image])
+    : [];
 
   const handleFilter = (f) => {
     setFilter(f);
     setActive(0);
     setSlideIdx(0);
+    setShowLegacy(false);
     track("Project Filter Changed", { filter: f });
   };
 
@@ -633,6 +638,7 @@ const Works = ({ isBooting }) => {
     const nextIdx = (idx + filtered.length) % filtered.length;
     setActive(nextIdx);
     setSlideIdx(0);
+    setShowLegacy(false);
     if (filtered[nextIdx]) {
       track("Project Opened", { project_name: filtered[nextIdx].name, trigger });
     }
@@ -918,7 +924,7 @@ const Works = ({ isBooting }) => {
                       // source
                     </button>
 
-                    {current.type === "web" && current.live_link && (
+                    {current.live_link && (
                       <button
                         onClick={() => {
                           track(
@@ -1109,6 +1115,42 @@ const Works = ({ isBooting }) => {
                     </span>
                   ))}
                 </div>
+
+                {hasLegacy && (
+                  <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !showLegacy;
+                        setShowLegacy(next);
+                        setSlideIdx(0);
+                        if (next) {
+                          markEasterEggFound("rawtorrent_legacy_archive", "project_toggle");
+                          track("Project Easter Egg Opened", { project_name: current.name, egg: "v0.1_electron_archive" });
+                        }
+                      }}
+                      style={{
+                        fontFamily: "'Share Tech Mono', monospace",
+                        fontSize: 10,
+                        letterSpacing: 1.5,
+                        padding: "4px 10px",
+                        borderRadius: 3,
+                        cursor: "pointer",
+                        border: showLegacy ? "1px solid rgba(255,183,0,0.55)" : "1px dashed rgba(255,255,255,0.18)",
+                        background: showLegacy ? "rgba(255,183,0,0.1)" : "transparent",
+                        color: showLegacy ? "#ffb700" : "rgba(255,255,255,0.38)",
+                        transition: "all 0.2s",
+                      }}
+                    >
+                      {showLegacy ? "← back to v0.2 native rust" : "🕰 // easter egg: v0.1 electron archive"}
+                    </button>
+                    {showLegacy && (
+                      <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "rgba(255,183,0,0.75)" }}>
+                        [found! legacy Electron + WebTorrent prototype]
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </motion.div>
           </AnimatePresence>

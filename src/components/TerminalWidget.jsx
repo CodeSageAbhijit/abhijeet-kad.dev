@@ -39,11 +39,11 @@ const SESSION = {
     {
       cmd: "cat ./rawtorrent-architecture.txt",
       output: [
-        { type: "out-amber", text: "RawTorrent Architecture" },
-        { type: "out", text: "  Desktop UI     │ Next.js + Electron" },
-        { type: "out", text: "  Transfer Core  │ Separate Node.js daemon" },
-        { type: "out", text: "  Live Updates   │ WebSockets" },
-        { type: "out-cyan", text: "  Disk Writes    │ Sequential pipeline" },
+        { type: "out-amber", text: "RawTorrent v0.2 Architecture" },
+        { type: "out", text: "  Core Engine    │ Pure Rust (librqbit + Tokio)" },
+        { type: "out", text: "  Desktop UI     │ GPUI 0.3 (Metal / x64)" },
+        { type: "out", text: "  Android UI     │ Flutter + rust_core JNI" },
+        { type: "out-cyan", text: "  Auto-Updater   │ In-app SHA-256 + rollback" },
       ],
     },
     {
