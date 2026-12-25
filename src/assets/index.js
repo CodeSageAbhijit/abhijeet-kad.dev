@@ -31,19 +31,19 @@ import irlInventory2 from "./irl_inventory_2.png";
 import irlInventory3 from "./irl_inventory_3.png";
 import miniCloud from "./mini_cloud_1.png";
 import miniCloud2 from "./mini_cloud_2.png";
-import miniCloud3 from "./mini_cloud_3.png";
+import miniCloud3 from "./mini_cloud_3.webp";
 
-import irlApp1 from "./irl_inventory_app/irl_inventory_1.png";
-import irlApp2 from "./irl_inventory_app/irl-inventory_2.png";
-import irlApp3 from "./irl_inventory_app/irl_inventory_3.png";
+import irlApp1 from "./irl_inventory_app/irl_inventory_1.webp";
+import irlApp2 from "./irl_inventory_app/irl-inventory_2.webp";
+import irlApp3 from "./irl_inventory_app/irl_inventory_3.webp";
 
-import mha1 from "./mha_app/mha_app_1.png";
-import mha2 from "./mha_app/mha_app_2.png";
-import mha3 from "./mha_app/mha_app_3.png";
+import mha1 from "./mha_app/mha_app_1.webp";
+import mha2 from "./mha_app/mha_app_2.webp";
+import mha3 from "./mha_app/mha_app_3.webp";
 
 
-import rawTorrentV2Desktop from "./rawtorrent/v2_desktop_16x9.png";
-import rawTorrentV2Brand from "./rawtorrent/v2_brand_16x9.png";
+import rawTorrentV2Desktop from "./rawtorrent/v2_desktop_16x9.webp";
+import rawTorrentV2Brand from "./rawtorrent/v2_brand_16x9.webp";
 import rawTorrent3 from "./rawtorrent/3.png";
 import rawTorrent4 from "./rawtorrent/4.png";
 import rawTorrent5 from "./rawtorrent/5.png";
