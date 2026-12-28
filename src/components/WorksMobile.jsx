@@ -42,18 +42,22 @@ const SimpleImageCard = ({
   idx,
   onIdxChange,
   onOpenLightbox,
+  trailer,
+  showTrailer,
+  onToggleTrailer,
 }) => {
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
-    if (images.length <= 1 || isHovered) return;
+    if (images.length <= 1 || isHovered || showTrailer) return;
     const t = setInterval(() => {
       onIdxChange((idx + 1) % images.length, "auto");
     }, 3400);
     return () => clearInterval(t);
-  }, [images.length, isHovered, idx, onIdxChange]);
+  }, [images.length, isHovered, showTrailer, idx, onIdxChange]);
 
   const isMobileApp = type === "mobile";
+  const isTrailerPoster = Boolean(trailer && !showTrailer && images[idx] === trailer.poster);
 
   return (
     <div
@@ -62,6 +66,42 @@ const SimpleImageCard = ({
       className="w-full overflow-hidden bg-[#0a0a0a]"
       style={{ borderBottom: "1px solid rgb(var(--accent-rgb) / 0.1)" }}
     >
+      {showTrailer && trailer ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "relative",
+            width: "100%",
+            aspectRatio: trailer.aspectRatio || "16 / 9",
+            background: "#000",
+          }}
+        >
+          <video
+            src={trailer.src}
+            poster={trailer.poster}
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+            aria-label={trailer.title || `${name} trailer`}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.volume = 0.6;
+            }}
+            style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+          />
+          <button
+            type="button"
+            aria-label="Back to screenshots"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleTrailer?.(false);
+            }}
+            className="absolute top-2 right-2 px-2 py-0.5 border border-white/25 bg-black/80 text-white/90 font-mono text-[9px] rounded cursor-pointer"
+          >
+            ✕ slides
+          </button>
+        </div>
+      ) : (
       <div
         onClick={(e) => {
           e.stopPropagation();
@@ -94,6 +134,37 @@ const SimpleImageCard = ({
             border: isMobileApp ? "2px solid #333" : "none",
           }}
         />
+        {isTrailerPoster && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleTrailer?.(true, "mobile_poster_pill");
+            }}
+            style={{
+              position: "absolute",
+              bottom: 10,
+              left: "50%",
+              transform: "translateX(-50%)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 12px",
+              borderRadius: 999,
+              border: "1px solid rgba(255,183,0,0.75)",
+              background: "rgba(10,12,18,0.88)",
+              color: "#fff",
+              fontFamily: "'Share Tech Mono', monospace",
+              fontSize: 10,
+              letterSpacing: 1,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span>▶</span>
+            <span>trailer · {trailer.duration || "0:50"}</span>
+          </button>
+        )}
         <button
           type="button"
           aria-label="Expand fullscreen"
@@ -149,8 +220,9 @@ const SimpleImageCard = ({
           </>
         )}
       </div>
+      )}
 
-      {images.length > 1 && (
+      {images.length > 1 && !showTrailer && (
         <div
           style={{
             display: "flex",
@@ -188,10 +260,19 @@ const SimpleImageCard = ({
 
 const ProjectCard = ({ project, index, onOpenLightbox }) => {
   const [showLegacy, setShowLegacy] = useState(false);
+  const [showTrailer, setShowTrailer] = useState(false);
   const hasLegacy = Boolean(project.legacyImages?.length);
+  const activeTrailer = !showLegacy && project.trailer ? project.trailer : null;
   const images = showLegacy && hasLegacy ? project.legacyImages : (project.images || [project.image]);
   const [idx, setIdx] = useState(0);
   const cfg = TYPE_CONFIG[project.type] || { icon: "💻", label: "Project", color: "var(--accent)" };
+
+  const handleToggleTrailer = (next, trigger = "mobile_button") => {
+    setShowTrailer(next);
+    if (next && project.trailer) {
+      track("Project Trailer Played", { project_name: project.name, trigger });
+    }
+  };
 
   const handleIdx = (nextIdx, source = "manual") => {
     const wrapped = ((nextIdx % images.length) + images.length) % images.length;
@@ -230,7 +311,13 @@ const ProjectCard = ({ project, index, onOpenLightbox }) => {
           type={project.type}
           idx={idx}
           onIdxChange={handleIdx}
-          onOpenLightbox={() => onOpenLightbox?.({ ...project, images }, idx)}
+          trailer={activeTrailer}
+          showTrailer={showTrailer}
+          onToggleTrailer={handleToggleTrailer}
+          onOpenLightbox={() => {
+            setShowTrailer(false);
+            onOpenLightbox?.({ ...project, images, trailer: activeTrailer }, idx);
+          }}
         />
 
       <div style={{ padding: "16px" }}>
@@ -316,6 +403,7 @@ const ProjectCard = ({ project, index, onOpenLightbox }) => {
                 e.stopPropagation();
                 const next = !showLegacy;
                 setShowLegacy(next);
+                setShowTrailer(false);
                 setIdx(0);
                 if (next) {
                   markEasterEggFound("rawtorrent_legacy_archive", "mobile_toggle");
@@ -338,6 +426,30 @@ const ProjectCard = ({ project, index, onOpenLightbox }) => {
         )}
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {activeTrailer && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleToggleTrailer(!showTrailer, "mobile_action");
+              }}
+              style={{
+                flex: "1 1 auto",
+                minWidth: "120px",
+                padding: "8px 12px",
+                textAlign: "center",
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: 11,
+                color: showTrailer ? "#0b0d12" : "#ffb700",
+                border: "1px solid rgba(255,183,0,0.45)",
+                borderRadius: 4,
+                background: showTrailer ? "#ffb700" : "rgba(255,183,0,0.08)",
+                cursor: "pointer",
+              }}
+            >
+              {showTrailer ? "✕ close trailer" : `▶ trailer (${activeTrailer.duration || "0:50"})`}
+            </button>
+          )}
           {project.source_code_link && (
             <a
               href={project.source_code_link}
@@ -548,7 +660,7 @@ const WorksMobile = ({ isBooting }) => {
             project={project}
             index={idx}
             onOpenLightbox={(proj, slideIndex) => {
-              setLightbox({ images: proj.images || [proj.image], index: slideIndex, name: proj.name });
+              setLightbox({ images: proj.images || [proj.image], index: slideIndex, name: proj.name, trailer: proj.trailer || null });
               track("Project Lightbox Opened", {
                 project_name: proj.name,
                 slide: slideIndex + 1,
@@ -564,6 +676,7 @@ const WorksMobile = ({ isBooting }) => {
           images={lightbox.images}
           index={lightbox.index}
           name={lightbox.name}
+          trailer={lightbox.trailer}
           onClose={() => setLightbox(null)}
           onStep={(nextIdx) =>
             setLightbox((prev) => (prev ? { ...prev, index: nextIdx } : null))

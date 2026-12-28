@@ -521,10 +521,13 @@ export default function RetroDesktop({ userName, toggles, onType, onRestart, onP
               <Program
                 key={entry.projectName}
                 projectName={entry.projectName}
+                initialVideoId={entry.videoId}
+                initialLegacy={entry.legacy}
                 onLaunch={launch}
                 active={id === active}
                 onOpenProjects={() => launch("files")}
-                onOpenPictures={(projectName) => launch("pictures", { projectName })}
+                onOpenPictures={(projectName, legacy = false) => launch("pictures", { projectName, legacy })}
+                onPlayTrailer={() => launch("mpc", { videoId: "rawtorrent-trailer" })}
                 toggles={toggles}
               />
             </AppWindow>

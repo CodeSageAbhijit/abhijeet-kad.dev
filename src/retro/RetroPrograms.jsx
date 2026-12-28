@@ -37,11 +37,70 @@ const favorites = {
 };
 const notesKey = "retro-pc-notes";
 
-function ProjectDetails({ project }) {
+function ProjectDetails({ project, onOpenPictures, onPlayTrailer, showPreview = true }) {
+  const [slide, setSlide] = useState(0);
+  const [showLegacyInline, setShowLegacyInline] = useState(false);
+  const [legacyIdx, setLegacyIdx] = useState(0);
+
+  const images = project.images || [];
+  const legacyImages = project.legacyImages || [];
+  const hasLegacy = legacyImages.length > 0;
+  const activeImg = images[Math.min(slide, Math.max(0, images.length - 1))];
+  const isTrailerPoster = Boolean(project.trailer && activeImg === project.trailer.poster);
+
+  useEffect(() => {
+    setSlide(0);
+    setShowLegacyInline(false);
+    setLegacyIdx(0);
+  }, [project.name]);
+
   return (
     <article className="retro-project">
       <div className="retro-project-type">{project.type} application</div>
       <h3>{project.name}</h3>
+      {showPreview && images.length > 0 && (
+        <div className="retro-project-preview-wrap">
+          <div className="retro-project-preview">
+            <img
+              src={activeImg}
+              alt={`${project.name} preview ${slide + 1}`}
+              loading="lazy"
+            />
+            {isTrailerPoster && onPlayTrailer && (
+              <button
+                type="button"
+                className="retro-trailer-overlay-btn"
+                onClick={() => {
+                  track("Project Trailer Played", { project_name: project.name, trigger: "xp_poster_overlay" });
+                  onPlayTrailer(project);
+                }}
+              >
+                ▶ Play trailer ({project.trailer.duration || "0:50"})
+              </button>
+            )}
+          </div>
+          {images.length > 1 && (
+            <div className="retro-project-thumbs" role="tablist" aria-label={`${project.name} screenshots`}>
+              {images.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === slide}
+                  className={`retro-project-thumb ${i === slide ? "is-active" : ""}`}
+                  onClick={() => setSlide(i)}
+                  title={project.trailer && src === project.trailer.poster ? "Trailer Poster (Click to preview)" : `Slide ${i + 1}`}
+                >
+                  <img src={src} alt={`${project.name} thumb ${i + 1}`} loading="lazy" />
+                  {project.trailer && src === project.trailer.poster && (
+                    <span className="retro-thumb-play" aria-hidden="true">▶</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <p>{project.description}</p>
       <ul className="retro-tags" aria-label="Technologies">
         {project.tags.map(({ name }) => (
@@ -69,6 +128,21 @@ function ProjectDetails({ project }) {
             Live site ↗
           </a>
         )}
+        {project.downloads?.macos && (
+          <a href={project.downloads.macos} target="_blank" rel="noreferrer">
+            macOS .dmg ↗
+          </a>
+        )}
+        {project.downloads?.windows && (
+          <a href={project.downloads.windows} target="_blank" rel="noreferrer">
+            Windows .exe ↗
+          </a>
+        )}
+        {project.downloads?.android && (
+          <a href={project.downloads.android} target="_blank" rel="noreferrer">
+            Android .apk ↗
+          </a>
+        )}
         {project.exe_link && (
           <a href={project.exe_link} target="_blank" rel="noreferrer">
             Download installer ↗
@@ -80,6 +154,72 @@ function ProjectDetails({ project }) {
           </a>
         )}
       </div>
+      {(project.trailer && onPlayTrailer) || (hasLegacy && showPreview) ? (
+        <div className="retro-project-actions">
+          {project.trailer && onPlayTrailer && (
+            <button
+              type="button"
+              className="retro-native-button"
+              onClick={() => {
+                track("Project Trailer Played", { project_name: project.name, trigger: "xp_mpc_button" });
+                onPlayTrailer(project);
+              }}
+            >
+              ▶ Play trailer in MPC ({project.trailer.duration || "0:50"})
+            </button>
+          )}
+          {onOpenPictures && images.length > 0 && (
+            <button
+              type="button"
+              className="retro-native-button"
+              onClick={() => onOpenPictures(project.name, false)}
+            >
+              🖼 View screenshots
+            </button>
+          )}
+          {hasLegacy && showPreview && (
+            <button
+              type="button"
+              className="retro-hidden-link"
+              onClick={() => {
+                const next = !showLegacyInline;
+                setShowLegacyInline(next);
+                if (next) {
+                  markEasterEggFound("rawtorrent_legacy_archive", "xp_ie_toggle");
+                  track("Project Easter Egg Opened", { project_name: project.name, egg: "xp_ie_v0.1_electron" });
+                }
+              }}
+            >
+              {showLegacyInline ? "Hide _v0.1_electron_old" : "📁 _v0.1_electron_old (hidden)"}
+            </button>
+          )}
+        </div>
+      ) : null}
+      {hasLegacy && showLegacyInline && (
+        <div className="retro-legacy-box">
+          <div className="retro-legacy-banner">
+            ⚠ <strong>System Restore Relic:</strong> Original Electron + WebTorrent prototype before the refined pure Rust rewrite.
+          </div>
+          <div className="retro-legacy-compare">
+            <span className="is-old">v0.1 · Electron Prototype</span>
+            <span>→</span>
+            <span className="is-new">v0.2 · Pure Rust + GPUI (11 MB)</span>
+          </div>
+          <div className="retro-legacy-stage">
+            <img src={legacyImages[legacyIdx]} alt={`${project.name} old Electron screenshot ${legacyIdx + 1}`} loading="lazy" />
+          </div>
+          <div className="retro-picture-controls">
+            <button type="button" className="retro-native-button" onClick={() => setLegacyIdx((legacyIdx - 1 + legacyImages.length) % legacyImages.length)}>‹</button>
+            <span>{legacyIdx + 1} / {legacyImages.length}</span>
+            <button type="button" className="retro-native-button" onClick={() => setLegacyIdx((legacyIdx + 1) % legacyImages.length)}>›</button>
+            {onOpenPictures && (
+              <button type="button" className="retro-native-button" onClick={() => onOpenPictures(project.name, true)}>
+                Open in Pictures
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </article>
   );
 }
@@ -119,7 +259,7 @@ const INITIAL_SCRAPS = [
   { from: "Priya", time: "Yesterday", msg: "Saw your portfolio 3D CRT, total cybercafé vibes!" },
 ];
 
-export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
+export function PortfolioBrowser({ onOpenProjects, onOpenPictures, onPlayTrailer /* , onNavigate */ }) {
   const [history, setHistory] = useState({ pages: ["google"], index: 0 });
   const currentTab = history.pages[history.index];
   const [url, setUrl] = useState(pageAddress("google"));
@@ -621,7 +761,14 @@ export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
             <>
               <h3>Projects</h3>
               <button type="button" className="retro-native-button" onClick={onOpenProjects}>Open Projects folder</button>
-              {projects.map((project) => <ProjectDetails key={project.name} project={project} />)}
+              {projects.map((project) => (
+                <ProjectDetails
+                  key={project.name}
+                  project={project}
+                  onOpenPictures={onOpenPictures}
+                  onPlayTrailer={onPlayTrailer}
+                />
+              ))}
             </>
           )}
           {currentTab === "experience" && (
@@ -711,12 +858,14 @@ export function PortfolioBrowser({ onOpenProjects /* , onNavigate */ }) {
   );
 }
 
-export function ProjectFiles({ onOpenPictures, onLaunch }) {
+export function ProjectFiles({ onOpenPictures, onPlayTrailer, onLaunch }) {
   const [navHistory, setNavHistory] = useState([{ view: "root", project: null }]);
   const [navIdx, setNavIdx] = useState(0);
+  const [legacyIdx, setLegacyIdx] = useState(0);
   const current = navHistory[navIdx] || { view: "root", project: null };
 
   function go(nextEntry) {
+    setLegacyIdx(0);
     setNavHistory((prev) => [...prev.slice(0, navIdx + 1), nextEntry]);
     setNavIdx((idx) => idx + 1);
   }
@@ -730,7 +879,8 @@ export function ProjectFiles({ onOpenPictures, onLaunch }) {
   }
 
   function stepUp() {
-    if (current.view === "detail") go({ view: "projects", project: null });
+    if (current.view === "legacy") go({ view: "detail", project: current.project });
+    else if (current.view === "detail") go({ view: "projects", project: null });
     else if (current.view !== "root") go({ view: "root", project: null });
   }
 
@@ -741,7 +891,9 @@ export function ProjectFiles({ onOpenPictures, onLaunch }) {
         ? "Control Panel\\System Information"
         : current.view === "projects"
           ? "D:\\Portfolio Projects"
-          : `D:\\Portfolio Projects\\${current.project?.name || ""}`;
+          : current.view === "legacy"
+            ? `D:\\Portfolio Projects\\${current.project?.name || ""}\\_v0.1_electron_old`
+            : `D:\\Portfolio Projects\\${current.project?.name || ""}`;
 
   return (
     <div className="retro-explorer-window retro-xp-explorer">
@@ -1003,16 +1155,93 @@ export function ProjectFiles({ onOpenPictures, onLaunch }) {
 
           {current.view === "detail" && current.project && (
             <section className="retro-web-content">
-              <ProjectDetails project={current.project} />
-              {!!current.project.images?.length && (
+              <ProjectDetails
+                project={current.project}
+                onOpenPictures={onOpenPictures}
+                onPlayTrailer={onPlayTrailer}
+                showPreview={true}
+              />
+              {!!current.project.legacyImages?.length && (
+                <div className="retro-hidden-folder-section">
+                  <div className="retro-hidden-folder-label">Hidden system archive</div>
+                  <button
+                    type="button"
+                    className="retro-xp-tile retro-hidden-folder"
+                    title="Hidden legacy Electron build screenshots — click to inspect relic"
+                    onClick={() => {
+                      markEasterEggFound("rawtorrent_legacy_archive", "xp_hidden_folder");
+                      track("Project Easter Egg Opened", {
+                        project_name: current.project.name,
+                        egg: "xp_hidden_folder_v0.1_electron",
+                      });
+                      go({ view: "legacy", project: current.project });
+                    }}
+                  >
+                    <MyDocumentsIcon size={32} />
+                    <span>_v0.1_electron_old</span>
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {current.view === "legacy" && current.project?.legacyImages?.length > 0 && (
+            <section className="retro-web-content">
+              <div className="retro-legacy-banner">
+                ⚠ <strong>Easter Egg Found!</strong> This hidden folder preserves the retired <strong>Electron + WebTorrent</strong> prototype of {current.project.name}, before it was rebuilt from scratch in pure Rust.
+              </div>
+              <div className="retro-legacy-compare">
+                <span className="is-old">v0.1 · Electron Prototype (Retired)</span>
+                <span>→</span>
+                <span className="is-new">v0.2 · Pure Rust + GPUI (Refined)</span>
+              </div>
+              <div className="retro-legacy-stage">
+                <img
+                  src={current.project.legacyImages[legacyIdx]}
+                  alt={`${current.project.name} legacy Electron build ${legacyIdx + 1}`}
+                  loading="lazy"
+                />
+              </div>
+              <div className="retro-picture-controls">
                 <button
                   type="button"
                   className="retro-native-button"
-                  onClick={() => onOpenPictures?.(current.project.name)}
+                  onClick={() =>
+                    setLegacyIdx(
+                      (legacyIdx - 1 + current.project.legacyImages.length) %
+                        current.project.legacyImages.length
+                    )
+                  }
                 >
-                  View screenshots
+                  ‹ Prev
                 </button>
-              )}
+                <span>
+                  {legacyIdx + 1} / {current.project.legacyImages.length}
+                </span>
+                <button
+                  type="button"
+                  className="retro-native-button"
+                  onClick={() =>
+                    setLegacyIdx((legacyIdx + 1) % current.project.legacyImages.length)
+                  }
+                >
+                  Next ›
+                </button>
+                <button
+                  type="button"
+                  className="retro-native-button"
+                  onClick={() => onOpenPictures?.(current.project.name, true)}
+                >
+                  Open in Pictures
+                </button>
+                <button
+                  type="button"
+                  className="retro-native-button"
+                  onClick={() => go({ view: "detail", project: current.project })}
+                >
+                  ↩ Back to v0.2
+                </button>
+              </div>
             </section>
           )}
         </div>
@@ -1024,9 +1253,11 @@ export function ProjectFiles({ onOpenPictures, onLaunch }) {
             ? "7 objects (My Computer)"
             : current.view === "sysinfo"
               ? "System Properties · Windows XP SP3"
-              : current.view === "detail"
-                ? `${current.project?.type} application`
-                : `${projects.length} portfolio projects`}
+              : current.view === "legacy"
+                ? `${current.project?.legacyImages?.length || 0} hidden objects (v0.1 Electron archive)`
+                : current.view === "detail"
+                  ? `${current.project?.type} application${current.project?.legacyImages?.length ? " (+1 hidden archive)" : ""}`
+                  : `${projects.length} portfolio projects`}
         </span>
       </footer>
     </div>

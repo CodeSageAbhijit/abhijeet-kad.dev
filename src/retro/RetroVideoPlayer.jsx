@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MediaPlayerClassicIcon } from "./RetroIcons";
+import { rawTorrentTrailerPoster } from "../assets";
 import { track } from "../utils/analytics";
 
 export const RETRO_CLASSIC_VIDEOS = [
@@ -139,6 +140,16 @@ export const RETRO_CLASSIC_VIDEOS = [
     era: "2000s Kids TV Ad",
     category: "ad",
   },
+  {
+    id: "rawtorrent-trailer",
+    src: "/videos/rawtorrent-trailer-16x9.mp4",
+    poster: rawTorrentTrailerPoster,
+    filename: "18. rawtorrent_v0.2_trailer.mp4",
+    title: "RawTorrent v0.2 — Official Trailer",
+    era: "Rust + GPUI + Flutter (0:50)",
+    category: "project",
+    noAutoAdvance: true,
+  },
 ];
 
 function formatSec(sec) {
@@ -148,15 +159,29 @@ function formatSec(sec) {
   return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
-export default function RetroVideoPlayer({ active = true }) {
+export default function RetroVideoPlayer({ active = true, initialVideoId = null }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedIdx, setSelectedIdx] = useState(() => {
+    if (!initialVideoId) return 0;
+    const found = RETRO_CLASSIC_VIDEOS.findIndex((v) => v.id === initialVideoId);
+    return found >= 0 ? found : 0;
+  });
   const [status, setStatus] = useState("playing"); // "playing" | "paused" | "stopped"
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(0.85);
+  const [volume, setVolume] = useState(() => (initialVideoId === "rawtorrent-trailer" ? 0.55 : 0.85));
   const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    if (!initialVideoId) return;
+    const found = RETRO_CLASSIC_VIDEOS.findIndex((v) => v.id === initialVideoId);
+    if (found >= 0) {
+      setSelectedIdx(found);
+      setStatus("playing");
+      if (initialVideoId === "rawtorrent-trailer") setVolume(0.55);
+    }
+  }, [initialVideoId]);
   const [showPlaylist, setShowPlaylist] = useState(true);
   const [crtFilter, setCrtFilter] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -437,6 +462,7 @@ export default function RetroVideoPlayer({ active = true }) {
           <video
             ref={videoRef}
             src={currentVideo.src}
+            poster={currentVideo.poster}
             className="retro-mpc-video"
             playsInline
             preload="metadata"
@@ -469,7 +495,11 @@ export default function RetroVideoPlayer({ active = true }) {
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
             onEnded={() => {
               flushWatchTime(true);
-              stepTrack(1);
+              if (currentVideo.noAutoAdvance) {
+                setStatus("paused");
+              } else {
+                stepTrack(1);
+              }
             }}
           />
 

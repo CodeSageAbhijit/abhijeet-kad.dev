@@ -1454,6 +1454,31 @@
 .retro-project, .retro-profile-repositories li { padding-block: 8px; border-bottom: 1px solid #dae3eb; }
 .retro-project-type, .retro-tags { color: #40556a; }
 .retro-project-folder { padding: 8px; }
+.retro-project-preview-wrap { margin-block: 8px; display: grid; gap: 6px; }
+.retro-project-preview { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #0d1117; border: 1px solid #7f9db9; overflow: hidden; display: grid; place-items: center; }
+.retro-project-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.retro-trailer-overlay-btn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border: 1px solid #d4a017; background: rgba(15, 19, 28, 0.9); color: #fff; font: 700 11px/1.2 Tahoma, Verdana, sans-serif; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.retro-trailer-overlay-btn:hover { background: #2c629a; border-color: #fff; }
+.retro-project-thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+.retro-project-thumb { position: relative; width: 88px; aspect-ratio: 16 / 9; padding: 0; border: 1px solid #9ab0c7; background: #0d1117; overflow: hidden; cursor: pointer; opacity: 0.78; }
+.retro-project-thumb.is-active { border-color: #164b8e; box-shadow: 0 0 0 1px #164b8e; opacity: 1; }
+.retro-project-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.retro-thumb-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); color: #fff; font-size: 12px; }
+.retro-project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.retro-hidden-folder-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #b9c7d6; }
+.retro-hidden-folder-label { font-size: 10px; color: #6c7f93; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+.retro-hidden-folder { opacity: 0.62; border: 1px dashed transparent; }
+.retro-hidden-folder:hover, .retro-hidden-folder:focus-visible { opacity: 1; border-color: #7f9db9; }
+.retro-hidden-link { background: transparent; border: 1px dashed #9eb0c2; color: #5f7185; font: 11px Tahoma, Verdana, sans-serif; padding: 3px 8px; cursor: pointer; opacity: 0.78; }
+.retro-hidden-link:hover { opacity: 1; color: #164b8e; border-color: #164b8e; }
+.retro-legacy-check { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 10px; color: #5a6d82; cursor: pointer; white-space: nowrap; }
+.retro-legacy-box { margin-top: 8px; border: 1px solid #aca899; background: #f8f6ec; padding: 8px; display: grid; gap: 6px; }
+.retro-legacy-banner { background: #ffffe1; border: 1px solid #aca899; color: #3a3622; padding: 6px 8px; font-size: 11px; line-height: 1.35; }
+.retro-legacy-compare { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block: 6px; font-size: 11px; font-weight: 700; }
+.retro-legacy-compare .is-old { background: #efe3cf; border: 1px solid #b5976d; color: #63441b; padding: 2px 7px; border-radius: 2px; }
+.retro-legacy-compare .is-new { background: #dff2e3; border: 1px solid #599a68; color: #1b5c2a; padding: 2px 7px; border-radius: 2px; }
+.retro-legacy-stage { aspect-ratio: 16 / 9; width: 100%; background: #0d1117; border: 1px solid #7f9db9; display: grid; place-items: center; overflow: hidden; }
+.retro-legacy-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 .retro-settings, .retro-game-list, .retro-game { min-height: 0; padding: 8px; overflow: auto; }
 .retro-settings fieldset { display: grid; gap: 6px; margin: 0 0 8px; padding: 6px; border: 1px solid #b3becb; }

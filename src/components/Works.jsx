@@ -125,6 +125,9 @@ const BrowserFrame = ({
   onIdxChange,
   onOpenLightbox,
   onWindowEvent,
+  trailer,
+  showTrailer,
+  onToggleTrailer,
 }) => {
   const scrollRef = useRef(null);
   const programmaticScrollRef = useRef(false);
@@ -142,15 +145,20 @@ const BrowserFrame = ({
   }, [defaultUrl]);
 
   useEffect(() => {
-    if (images.length <= 1 || isHovered || windowState !== "normal" || secretRoute) return;
+    if (urlFocused || secretRoute) return;
+    setUrlValue(showTrailer && trailer ? `${defaultUrl}/trailer.mp4` : defaultUrl);
+  }, [showTrailer, trailer, defaultUrl, urlFocused, secretRoute]);
+
+  useEffect(() => {
+    if (images.length <= 1 || isHovered || windowState !== "normal" || secretRoute || showTrailer) return;
     const t = setInterval(() => {
       onIdxChange((idx + 1) % images.length, "auto");
     }, 3400);
     return () => clearInterval(t);
-  }, [images.length, isHovered, windowState, secretRoute, idx, onIdxChange]);
+  }, [images.length, isHovered, windowState, secretRoute, showTrailer, idx, onIdxChange]);
 
   useEffect(() => {
-    if (!scrollRef.current || windowState !== "normal" || secretRoute) return;
+    if (!scrollRef.current || windowState !== "normal" || secretRoute || showTrailer) return;
     programmaticScrollRef.current = true;
     scrollRef.current.scrollTo({
       left: scrollRef.current.clientWidth * idx,
@@ -160,7 +168,7 @@ const BrowserFrame = ({
       programmaticScrollRef.current = false;
     }, 500);
     return () => clearTimeout(timer);
-  }, [idx, windowState, secretRoute]);
+  }, [idx, windowState, secretRoute, showTrailer]);
 
   const handleScroll = () => {
     if (programmaticScrollRef.current || !scrollRef.current || !scrollRef.current.clientWidth) return;
@@ -311,9 +319,14 @@ const BrowserFrame = ({
           )}
         </form>
 
-        {images.length > 1 && windowState === "normal" && !secretRoute && (
+        {images.length > 1 && windowState === "normal" && !secretRoute && !showTrailer && (
           <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#6e7681" }}>
             {idx + 1}/{images.length}
+          </span>
+        )}
+        {showTrailer && trailer && windowState === "normal" && !secretRoute && (
+          <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#ffb700" }}>
+            TRAILER · {trailer.duration || "0:50"}
           </span>
         )}
       </div>
@@ -360,6 +373,46 @@ const BrowserFrame = ({
             setUrlValue(defaultUrl);
           }}
         />
+      ) : showTrailer && trailer ? (
+        <div
+          style={{
+            position: "relative",
+            aspectRatio: trailer.aspectRatio || "16 / 9",
+            background: "#05070b",
+            overflow: "hidden",
+          }}
+        >
+          <video
+            src={trailer.src}
+            poster={trailer.poster}
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+            aria-label={trailer.title || `${name} trailer`}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.volume = 0.6;
+            }}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              display: "block",
+              background: "#000",
+            }}
+          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleTrailer?.(false, "close_btn");
+            }}
+            aria-label="Back to screenshots"
+            className="absolute top-2.5 right-2.5 px-2.5 py-1 border border-white/25 bg-black/75 text-white/90 hover:text-accent hover:border-accent font-mono text-[10px] tracking-[1px] cursor-pointer rounded"
+          >
+            ✕ slides
+          </button>
+        </div>
       ) : (
         <div style={{ position: "relative" }}>
           <style>{`.hide-scrollbar::-webkit-scrollbar { display: none; }`}</style>
@@ -379,21 +432,74 @@ const BrowserFrame = ({
               background: "#07090e",
             }}
           >
-            {images.map((src, i) => (
-              <div
-                key={i}
-                onClick={() => onOpenLightbox?.("image_click")}
-                style={{ flex: "0 0 100%", width: "100%", height: "100%", scrollSnapAlign: "start", background: "#07090e" }}
-              >
-                <img
-                  src={src}
-                  alt={`${name} screenshot ${i + 1}`}
-                  loading="lazy"
-                  decoding="async"
-                  style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", display: "block" }}
-                />
-              </div>
-            ))}
+            {images.map((src, i) => {
+              const isTrailerPoster = Boolean(trailer && src === trailer.poster);
+              return (
+                <div
+                  key={i}
+                  onClick={() => onOpenLightbox?.("image_click")}
+                  style={{
+                    position: "relative",
+                    flex: "0 0 100%",
+                    width: "100%",
+                    height: "100%",
+                    scrollSnapAlign: "start",
+                    background: "#07090e",
+                  }}
+                >
+                  <img
+                    src={src}
+                    alt={`${name} screenshot ${i + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", display: "block" }}
+                  />
+                  {isTrailerPoster && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleTrailer?.(true, "poster_pill");
+                      }}
+                      aria-label={`Play ${trailer.title || `${name} trailer`}`}
+                      style={{
+                        position: "absolute",
+                        bottom: 36,
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "8px 16px",
+                        borderRadius: 999,
+                        border: "1px solid rgba(255, 183, 0, 0.7)",
+                        background: "rgba(10, 12, 18, 0.86)",
+                        backdropFilter: "blur(6px)",
+                        color: "#fff",
+                        fontFamily: "'Share Tech Mono', monospace",
+                        fontSize: 11,
+                        letterSpacing: 1.5,
+                        cursor: "pointer",
+                        boxShadow: "0 8px 28px rgba(0,0,0,0.45)",
+                        whiteSpace: "nowrap",
+                        transition: "transform 0.18s ease, background 0.18s ease",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "rgba(255, 183, 0, 0.92)";
+                        e.currentTarget.style.color = "#0b0d12";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "rgba(10, 12, 18, 0.86)";
+                        e.currentTarget.style.color = "#fff";
+                      }}
+                    >
+                      <span>▶</span>
+                      <span>watch trailer · {trailer.duration || "0:50"}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <button
@@ -624,6 +730,7 @@ const Works = ({ isBooting }) => {
   const [slideIdx, setSlideIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [showLegacy, setShowLegacy] = useState(false);
+  const [showTrailer, setShowTrailer] = useState(false);
 
   const { hash, key } = useLocation();
   const heading = useRef(null);
@@ -634,6 +741,8 @@ const Works = ({ isBooting }) => {
     setFilter("all");
     setActive(projects.indexOf(project));
     setSlideIdx(0);
+    setShowLegacy(false);
+    setShowTrailer(false);
     document.getElementById("projects")?.scrollIntoView();
     heading.current?.focus({ preventScroll: true });
   }, [hash, key, isBooting]);
@@ -642,6 +751,7 @@ const Works = ({ isBooting }) => {
   const safeActive = Math.min(active, Math.max(0, filtered.length - 1));
   const current = filtered[safeActive];
   const hasLegacy = Boolean(current?.legacyImages?.length);
+  const activeTrailer = !showLegacy && current?.trailer ? current.trailer : null;
   const currentImages = current
     ? (showLegacy && hasLegacy ? current.legacyImages : current.images || [current.image])
     : [];
@@ -651,6 +761,7 @@ const Works = ({ isBooting }) => {
     setActive(0);
     setSlideIdx(0);
     setShowLegacy(false);
+    setShowTrailer(false);
     track("Project Filter Changed", { filter: f });
   };
 
@@ -659,8 +770,16 @@ const Works = ({ isBooting }) => {
     setActive(nextIdx);
     setSlideIdx(0);
     setShowLegacy(false);
+    setShowTrailer(false);
     if (filtered[nextIdx]) {
       track("Project Opened", { project_name: filtered[nextIdx].name, trigger });
+    }
+  };
+
+  const handleToggleTrailer = (next, trigger = "button") => {
+    setShowTrailer(next);
+    if (next && current?.trailer) {
+      track("Project Trailer Played", { project_name: current.name, trigger });
     }
   };
 
@@ -679,6 +798,7 @@ const Works = ({ isBooting }) => {
   };
 
   const openLightbox = (trigger = "image_click") => {
+    setShowTrailer(false);
     setLightboxOpen(true);
     track("Project Lightbox Opened", {
       project_name: current?.name,
@@ -883,6 +1003,9 @@ const Works = ({ isBooting }) => {
                     idx={slideIdx}
                     onIdxChange={handleSlideChange}
                     onOpenLightbox={openLightbox}
+                    trailer={activeTrailer}
+                    showTrailer={showTrailer}
+                    onToggleTrailer={handleToggleTrailer}
                     onWindowEvent={(dot) =>
                       track("Project Window Dot Clicked", { dot, project_name: current.name })
                     }
@@ -913,6 +1036,31 @@ const Works = ({ isBooting }) => {
                     {current.name}
                   </h3>
                   <div style={{ display: "flex", gap: 8, flexShrink: 0, flexWrap: "wrap" }}>
+                    {activeTrailer && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTrailer(!showTrailer, "action_btn")}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          fontFamily: "'Share Tech Mono', monospace",
+                          fontSize: 11,
+                          letterSpacing: 2,
+                          color: showTrailer ? "#0b0d12" : "#ffb700",
+                          background: showTrailer ? "#ffb700" : "rgba(255,183,0,0.08)",
+                          border: "1px solid rgba(255,183,0,0.45)",
+                          padding: "7px 16px",
+                          cursor: "pointer",
+                          borderRadius: 4,
+                          flexShrink: 0,
+                          transition: "all 0.2s",
+                        }}
+                      >
+                        {showTrailer ? "✕ // close trailer" : `▶ // trailer (${activeTrailer.duration || "0:50"})`}
+                      </button>
+                    )}
+
                     <button
                       onClick={() => {
                         track(
@@ -1183,6 +1331,7 @@ const Works = ({ isBooting }) => {
                       onClick={() => {
                         const next = !showLegacy;
                         setShowLegacy(next);
+                        setShowTrailer(false);
                         setSlideIdx(0);
                         if (next) {
                           markEasterEggFound("rawtorrent_legacy_archive", "project_toggle");
@@ -1222,6 +1371,7 @@ const Works = ({ isBooting }) => {
           images={currentImages}
           index={slideIdx}
           name={current.name}
+          trailer={activeTrailer}
           onClose={() => setLightboxOpen(false)}
           onStep={(nextIdx) => handleSlideChange(nextIdx, "lightbox")}
         />
